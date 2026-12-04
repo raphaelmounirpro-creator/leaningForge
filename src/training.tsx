@@ -43,17 +43,21 @@ export function Review({state,now,start}:{state:State;now:number;start:Start}) {
 }
 
 export function Exams({state,start}:{state:State;start:Start}) {
-  const ajax = questions.filter(question => question.lesson.startsWith('ajax-')).map(question => question.id);
-  const multi = Object.keys(tracks).flatMap(track => {
-    const pool = questions.filter(question => lessons.some(lesson => lesson.id === question.lesson && lesson.track === track));
-    const offset = Math.floor(Math.random() * pool.length);
-    return [pool[offset].id, pool[(offset+1) % pool.length].id];
-  });
+  const pool = (track:string) => questions.filter(question => lessons.some(lesson => lesson.id === question.lesson && lesson.track === track));
+  const sample = (track:string,count:number) => {
+    const items = pool(track);
+    const shuffled = Array.from(items);
+    for (let index = shuffled.length - 1; index > 0; index--) {
+      const other = Math.floor(Math.random() * (index + 1));
+      [shuffled[index],shuffled[other]] = [shuffled[other],shuffled[index]];
+    }
+    return shuffled.slice(0,count).map(question => question.id);
+  };
   return <><Header eyebrow="S’ÉVALUER" title="Examens blancs" description="Réponds aux questions à ton rythme puis retrouve ton score et les explications à la fin."/>
     {state.session?.mode === 'exam' && !state.session.finished && <p><a className="button primary" href="#session">Reprendre l’examen en cours</a></p>}
     <div className="two-grid">
-      <section className="panel content-panel"><div className="icon-tile accent"><Icon name="shield"/></div><h2>Écosystème Ajax</h2><p>12 questions sur les centrales, détecteurs et scénarios de recette.</p><button className="button primary" onClick={() => start('exam','Examen Ajax',ajax)}>Démarrer l’examen Ajax</button></section>
-      <section className="panel content-panel"><div className="icon-tile cyan"><Icon name="exam"/></div><h2>Technicien polyvalent</h2><p>12 questions réparties entre les six domaines du parcours.</p><button className="button" onClick={() => start('exam','Examen polyvalent',multi)}>Démarrer l’examen polyvalent</button></section>
+      <section className="panel content-panel"><div className="icon-tile accent"><Icon name="shield"/></div><h2>Écosystème Ajax</h2><p>12 questions sur les centrales, détecteurs et scénarios de recette.</p><button className="button primary" onClick={() => start('exam','Examen Ajax',sample('ajax',12))}>Démarrer l’examen Ajax</button></section>
+      <section className="panel content-panel"><div className="icon-tile cyan"><Icon name="exam"/></div><h2>Technicien polyvalent</h2><p>Deux questions par domaine, soit {Object.keys(tracks).length * 2} questions.</p><button className="button" onClick={() => start('exam','Examen polyvalent',Object.keys(tracks).flatMap(track => sample(track,2)))}>Démarrer l’examen polyvalent</button></section>
     </div>
     <section className="panel content-panel spaced"><h2>Résultats sauvegardés</h2>{state.exams.length ? <ul className="history">{[...state.exams].reverse().map(exam => <li key={exam.id}><span>{exam.title && <><strong>{exam.title}</strong><br/></>}{date.format(exam.at)}</span><strong>{exam.correct}/{exam.count} · {Math.round(exam.correct/exam.count*100)} %</strong></li>)}</ul> : <p>Aucun examen terminé pour le moment.</p>}</section>
   </>;
@@ -62,10 +66,11 @@ export function Exams({state,start}:{state:State;start:Start}) {
 export function SessionView({session,update}:{session:Session|null;update:Update}) {
   const [picked,setPicked] = useState<number|null>(null);
   if (!session) return <><Header title="Session" description="Choisis un quiz, une révision ou un examen."/><a className="button primary" href="#quiz">Voir les quiz</a></>;
+  const returnTo = session.competency ? `#competences/${session.competency}` : session.mode === 'exam' ? '#examens' : '#quiz';
   if (session.finished) {
     const score = getScore(session);
     return <><Header eyebrow="RÉSULTAT" title={session.title} description={session.mode === 'exam' ? 'L’examen est enregistré dans ton historique.' : 'La session est terminée. Les réponses alimentent tes révisions.'}/>
-      <section className="panel content-panel score-panel"><div className="icon-tile accent"><Icon name="target"/></div><h2>{score} / {session.ids.length}</h2><p>{Math.round(score/session.ids.length*100)} % de bonnes réponses</p><div className="actions"><a className="button primary" href="#revisions">Aller aux révisions</a><a className="button" href={session.mode === 'exam' ? '#examens' : '#quiz'}>Voir les autres sessions</a></div></section>
+      <section className="panel content-panel score-panel"><div className="icon-tile accent"><Icon name="target"/></div><h2>{score} / {session.ids.length}</h2><p>{Math.round(score/session.ids.length*100)} % de bonnes réponses</p><div className="actions"><a className="button primary" href={returnTo}>{session.competency ? 'Revenir à la compétence' : 'Voir les autres sessions'}</a><a className="button" href="#revisions">Aller aux révisions</a></div></section>
       <section className="panel content-panel spaced"><h2>Corrections</h2><div className="error-list">{session.ids.map((id,index) => {
         const question = questionMap.get(id)!;
         return <details key={id}><summary><span>{question.text}</span><small>{session.answers[index] === question.answer ? 'Correct' : 'Incorrect'}</small></summary>
@@ -82,7 +87,7 @@ export function SessionView({session,update}:{session:Session|null;update:Update
   const answered = submitted !== undefined;
   const exam = session.mode === 'exam';
   const review = answered && !exam;
-  return <><a className="back-link" href={exam ? '#examens' : '#quiz'}>← Quitter et reprendre plus tard</a>
+  return <><a className="back-link" href={returnTo}>← Quitter et reprendre plus tard</a>
     <Header eyebrow={exam ? 'EXAMEN BLANC' : 'ENTRAÎNEMENT'} title={session.title} description={`Question ${session.cursor + 1} sur ${session.ids.length}`}/>
     <section className="panel content-panel question-panel">
       <progress className="wide-progress" aria-label="Questions répondues" value={session.answers.length} max={session.ids.length}/>

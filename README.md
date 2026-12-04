@@ -9,11 +9,12 @@ Application web de formation en français pour préparer le métier de technicie
 | Espace | Ce que tu peux faire |
 | --- | --- |
 | Tableau de bord | Suivre les leçons terminées, les révisions à faire et les questions consolidées. Reprendre une session interrompue. |
-| Parcours | Étudier **12 leçons** réparties dans six domaines, retrouver leurs sources et vérifier tes acquis après chaque leçon. |
-| Matériel et procédures | Consulter **7 fiches illustrées** et **6 checklists** pour préparer un exercice et tracer les vérifications. |
-| Quiz et révisions | Répondre à **36 questions** avec explications. Reprendre les erreurs dans le journal et programmer leur révision. |
-| Examens blancs | Passer **2 examens**, Ajax et technicien polyvalent, avec correction et score en fin de session. |
-| Simulateur | Résoudre **6 cas fictifs** de diagnostic, du défaut radio au budget PoE. |
+| Parcours | Étudier **28 leçons** dans neuf domaines, retrouver leurs sources et vérifier tes acquis après chaque leçon. |
+| Compétences métier | Suivre **10 ateliers**, des bases électriques au chantier de synthèse. Cocher les critères observés et enregistrer une trace d’exercice anonymisée. |
+| Matériel et procédures | Consulter **10 fiches illustrées** et **16 checklists** pour préparer un exercice et tracer les vérifications. |
+| Quiz et révisions | Répondre à **84 questions** avec explications. Reprendre les erreurs dans le journal et programmer leur révision. |
+| Examens blancs | Passer un examen Ajax de **12 questions** et un examen polyvalent de **18 questions** avec correction et score. |
+| Simulateur | Résoudre **9 cas fictifs** de diagnostic, dont le contrôle d’accès et la vidéosurveillance. |
 | Journal terrain | Créer, modifier et supprimer des retours d’expérience anonymisés. |
 | Recherche et sauvegarde | Retrouver cours, matériel, checklists et sources. Exporter et restaurer la progression au format JSON. |
 
@@ -24,6 +25,7 @@ L’interface est adaptée aux ordinateurs, tablettes et téléphones. Elle prop
 1. Ouvre une leçon depuis le tableau de bord, réalise l’exercice proposé, puis marque la leçon comme terminée.
 2. Lance le quiz de la leçon. Une erreur entraîne une révision après 10 minutes et peut être retravaillée immédiatement dans **Révisions & erreurs**.
 3. Les bonnes réponses successives espacent les rappels de 1 à 60 jours. Les examens corrigent les réponses à la fin de la session.
+4. Ouvre **Compétences métier** pour suivre l’ordre conseillé, faire les ateliers et enregistrer tes preuves d’exercice. L’auto-évaluation prend en compte les leçons terminées, les réponses les plus récentes, les critères pratiques et la trace enregistrée.
 
 Les checklists et les cas sont des supports de formation indépendants destinés à l’étude et aux exercices sur banc autorisé. Les liens distinguent la documentation fabricant, les sources réglementaires et le contexte professionnel. Les illustrations du matériel sont indicatives. Pour une intervention réelle, confirme la référence de l’appareil, le périmètre du site et les consignes applicables.
 
@@ -31,7 +33,7 @@ Les checklists et les cas sont des supports de formation indépendants destinés
 
 La progression, les résultats et le journal sont stockés dans le navigateur, avec une copie locale antérieure. Le site fonctionne sans compte. Pour changer de navigateur, passer de la version locale à Vercel ou changer d’appareil, exporte tes données et importe le fichier depuis **Sauvegarde**. Une restauration remplace les données de l’espace courant après confirmation.
 
-Le fichier JSON est lisible en clair et peut inclure le journal. Garde-le dans un endroit privé. Le journal filtre certains identifiants courants et demande une vérification manuelle de l’anonymisation.
+Le fichier JSON est lisible en clair et peut inclure le journal et les traces d’atelier. Garde-le dans un endroit privé. Utilise des données fictives ou anonymisées. Les sauvegardes antérieures restent importables.
 
 ## Lancer le projet en local
 

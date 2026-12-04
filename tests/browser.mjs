@@ -4,6 +4,8 @@ import { once } from 'node:events';
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { chromium } from 'playwright-core';
+import { lessons } from '../src/catalog.ts';
+import { questions } from '../src/exercises.ts';
 
 const require = createRequire(import.meta.url);
 const child = spawn(process.execPath,['serve.mjs'],{env:{...process.env,LEARNINGFORGE_PORT:'0'},stdio:['ignore','pipe','inherit'],windowsHide:true});
@@ -149,6 +151,44 @@ try {
   await heading('Corrections').waitFor();
   await navigate('examens');
   await page.getByText('Examen Ajax',{exact:true}).waitFor();
+  await navigate('competences');
+  await heading('Compétences métier').waitFor();
+  await audit('Liste des compétences');
+  await page.getByRole('link',{name:/Mettre en service un contrôle d’accès/}).click();
+  await heading('Mettre en service un contrôle d’accès').waitFor();
+  await audit('Atelier contrôle d’accès');
+  await screenshot('learningforge-atelier-desktop');
+  for (const id of ['access-basics','access-receipt']) {
+    await navigate(`cours/${id}`);
+    await button('Marquer comme terminée').click();
+    await button('Leçon terminée').waitFor();
+  }
+  await navigate('competences/recette-acces');
+  await button('Quiz de la compétence').click();
+  for (let index = 0; index < 6; index++) {
+    await page.getByText(`Question ${index + 1} sur 6`,{exact:true}).waitFor();
+    const prompt = await page.locator('fieldset legend').textContent();
+    const question = questions.find(item => prompt?.includes(item.text));
+    assert.ok(question);
+    await page.getByRole('radio').nth(question.answer).check();
+    await button('Valider ma réponse').click();
+    await button(index === 5 ? 'Voir mon résultat' : 'Question suivante').click();
+  }
+  await page.getByRole('link',{name:'Revenir à la compétence'}).click();
+  const summary = page.getByLabel('Trace d’atelier anonymisée');
+  await summary.fill('Le badge de maquette est accepté à dix heures et refusé hors plage.');
+  assert.equal(await button('Enregistrer la trace').isDisabled(),true);
+  const criteria = await page.getByRole('checkbox').all();
+  for (const [index,checkbox] of criteria.entries()) {
+    await checkbox.click();
+    await page.waitForFunction(count => document.querySelectorAll('input[type="checkbox"]:checked').length === count,index + 1);
+  }
+  await button('Enregistrer la trace').click();
+  await page.getByText('Compétence auto-évaluée',{exact:true}).waitFor();
+  await page.reload();
+  await page.getByText('Compétence auto-évaluée',{exact:true}).waitFor();
+  await navigate('recherche/vid%C3%A9osurveillance');
+  await page.getByRole('link',{name:/Compétence Mettre en service une vidéosurveillance/}).waitFor();
   await navigate('sauvegarde');
   const downloadEvent = page.waitForEvent('download');
   await button('Exporter ma sauvegarde').click();
@@ -157,6 +197,7 @@ try {
   const snapshot = JSON.parse(await readFile(exportPath,'utf8'));
   assert.equal(snapshot.notes[0].title,'Essai édité');
   assert.equal(snapshot.exams.length,1);
+  assert.equal(snapshot.evidence['recette-acces'].summary,'Le badge de maquette est accepté à dix heures et refusé hors plage.');
   const file = page.getByLabel('Choisir un fichier JSON');
   await file.setInputFiles({name:'invalid.json',mimeType:'application/json',buffer:Buffer.from('{"version":123}')});
   await page.getByText('Import refusé.',{exact:false}).waitFor();
@@ -166,7 +207,7 @@ try {
   await button('Confirmer la restauration').click();
   await page.getByText('Sauvegarde restaurée', {exact:false}).waitFor();
   await navigate('accueil');
-  assert.equal(await page.getByText('1 sur 12 leçons terminées',{exact:true}).count(),1);
+  assert.equal(await page.getByText(`3 sur ${lessons.length} leçons terminées`,{exact:true}).count(),1);
   await button('Activer le thème clair').click();
   await page.locator('[data-theme="light"]').waitFor();
   await audit('Tableau de bord clair');
@@ -177,6 +218,11 @@ try {
   await heading('Fiches matériel').waitFor();
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),true);
   await audit('Fiches matériel sur mobile');
+  await navigate('competences/recette-acces');
+  await page.getByText('Compétence auto-évaluée',{exact:true}).waitFor();
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),true);
+  await audit('Atelier contrôle d’accès sur mobile');
+  await screenshot('learningforge-atelier-mobile');
   await navigate('accueil');
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),true);
   await screenshot('learningforge-mobile');

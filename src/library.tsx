@@ -1,16 +1,18 @@
 import { lessons, sources, tracks, type Domain, type Lesson } from './catalog.ts';
 import { equipment, procedures, questions } from './exercises.ts';
-import type { State } from './model.ts';
+import { markCheck, type State } from './model.ts';
+import { competencies, competencyMap } from './competencies.ts';
 import { Art, Empty, Header, Icon, RefLinks } from './ui.tsx';
 
 export type Update = (update:(state:State)=>State)=>Promise<void>;
-export type Start = (mode:'quiz'|'review'|'errors'|'exam', title:string, ids:string[])=>void;
+export type Start = (mode:'quiz'|'review'|'errors'|'exam', title:string, ids:string[], competency?:string)=>void;
 const searchText = (value:string) => value.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase().trim();
 
 export function Path({selected,state}:{selected:string;state:State}) {
   const domains = Object.keys(tracks) as Domain[];
   const items = domains.includes(selected as Domain) ? [selected as Domain] : domains;
   return <><Header eyebrow="APPRENDRE" title="Parcours de formation" description="Commence par Ajax, puis complète tes compétences de maintenance et de diagnostic."/>
+    <p><a className="button primary" href="#competences">Suivre la progression métier<Icon name="chevron" size={16}/></a></p>
     <nav className="filters" aria-label="Domaines du parcours">
       <a aria-current={items.length > 1 ? 'true' : undefined} href="#parcours">Tous les domaines</a>
       {domains.map(id => <a key={id} href={`#parcours/${id}`} aria-current={items.length === 1 && id === selected ? 'true' : undefined}>{tracks[id].short}</a>)}
@@ -46,7 +48,10 @@ export function LessonView({lesson,state,update,start}:{lesson:Lesson;state:Stat
           {done && next && <a className="button" href={`#cours/${next.id}`}>Leçon suivante</a>}
         </div>
       </article>
-      <aside className="panel content-panel sources-aside"><h2>Sources de la leçon</h2><RefLinks ids={lesson.refs}/></aside>
+      <aside className="panel content-panel sources-aside"><h2>Sources de la leçon</h2><RefLinks ids={lesson.refs}/>
+        {competencies.filter(item => item.lessonIds.includes(lesson.id)).map(item =>
+          <p key={item.id}><a className="text-link" href={`#competences/${item.id}`}><Icon name="target" size={17}/>{item.title}</a></p>)}
+      </aside>
     </div>
   </>;
 }
@@ -77,13 +82,10 @@ export function ProceduresView({state,update,selected}:{state:State;update:Updat
         <h2>{item.title}</h2><p>{item.intro}</p>
         <fieldset className="checklist"><legend className="sr-only">Étapes de {item.title}</legend>{item.steps.map((step,index) => <label key={step}><input type="checkbox" checked={checked.includes(index)} onChange={event => {
           const active = event.target.checked;
-          void update(current => {
-            const latest = current.checks[item.id] ?? [];
-            const updated = active ? [...new Set([...latest,index])] : latest.filter(value => value !== index);
-            return {...current,checks:{...current.checks,[item.id]:updated}};
-          });
+          void update(current => markCheck(current,item.id,index,active));
         }}/><span>{step}</span></label>)}</fieldset>
         <RefLinks ids={item.refs}/>
+        {competencyMap.has(item.id) && <p><a className="text-link" href={`#competences/${item.id}`}>Ouvrir l’atelier complet</a></p>}
       </section>;
     })}</div>
     {!visible.length && <Empty icon="list" title="Checklist introuvable">Reviens à la liste pour choisir une checklist.</Empty>}
@@ -91,10 +93,11 @@ export function ProceduresView({state,update,selected}:{state:State;update:Updat
 }
 
 const searchIndex = [
-  ...lessons.map(item => ({title:item.title,brief:item.intro,body:item.sections.flat().join(' '),type:'Leçon',href:`#cours/${item.id}`})),
+  ...lessons.map(item => ({title:item.title,brief:item.intro,body:[...item.sections.flat(),item.practice].join(' '),type:'Leçon',href:`#cours/${item.id}`})),
+  ...competencies.map(item => ({title:item.title,brief:item.scenario,body:item.deliverable,type:'Compétence',href:`#competences/${item.id}`})),
   ...equipment.map(item => ({title:item.name,brief:item.intro,body:item.facts.flat().join(' '),type:'Matériel',href:`#materiel/equipement-${equipment.indexOf(item)}`})),
   ...procedures.map(item => ({title:item.title,brief:item.intro,body:item.steps.join(' '),type:'Checklist',href:`#procedures/${item.id}`})),
-  ...Object.values(sources).map(([title,href]) => ({title,href,brief:'Source officielle',body:'',type:'Documentation'})),
+  ...Object.entries(sources).map(([id,[title,href]]) => ({title,href,brief:id === 'job' ? 'Contexte professionnel' : 'Document de référence',body:'',type:'Documentation'})),
 ].map(item => ({...item,terms:searchText(`${item.title} ${item.brief} ${item.body}`)}));
 
 export function SearchView({query}:{query:string}) {

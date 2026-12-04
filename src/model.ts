@@ -1,5 +1,6 @@
 import { lessons } from './catalog.ts';
 import { procedures, questions } from './exercises.ts';
+import { competencyMap } from './competencies.ts';
 
 export const day = 86_400_000;
 const intervals = [1, 3, 7, 14, 30, 60];
@@ -10,12 +11,13 @@ export type Mode = 'quiz' | 'review' | 'errors' | 'exam';
 export type Attempt = {question:string; choice:number; at:number};
 export type Card = { streak:number; due:number; wrong:number; lastWrong:number; correct:boolean };
 export type Note = {id:string; at:number; title:string; observation:string; action:string};
-export type Session = {id:string; mode:Mode; title:string; ids:string[]; answers:number[]; cursor:number; finished:boolean};
+export type Session = {id:string; mode:Mode; title:string; ids:string[]; answers:number[]; cursor:number; finished:boolean; competency?:string};
 export type Exam = {id:string; at:number; correct:number; count:number; title?:string};
-export type State = {version:1; completed:string[]; lastLesson:string; checks:Record<string,number[]>; cards:Record<string,Card>; attempts:Attempt[]; notes:Note[]; session:Session|null; exams:Exam[]; theme:'dark'|'light'};
+export type Evidence = { summary:string; at:number };
+export type State = {version:1; completed:string[]; lastLesson:string; checks:Record<string,number[]>; evidence:Record<string,Evidence>; cards:Record<string,Card>; attempts:Attempt[]; notes:Note[]; session:Session|null; exams:Exam[]; theme:'dark'|'light'};
 
 export function initialState():State {
-  return {version:1, completed:[], lastLesson:lessons[0].id, checks:{}, cards:{}, attempts:[], notes:[], session:null, exams:[], theme:'dark'};
+  return {version:1, completed:[], lastLesson:lessons[0].id, checks:{}, evidence:{}, cards:{}, attempts:[], notes:[], session:null, exams:[], theme:'dark'};
 }
 
 export const questionMap = new Map(questions.map(question => [question.id, question]));
@@ -79,6 +81,7 @@ function validSession(value:unknown) {
     || !array(value.ids,questions.length) || !value.ids.length || !uniqueStrings(value.ids)
     || !value.ids.every(id => typeof id === 'string' && questionMap.has(id))
     || !array(value.answers,value.ids.length) || !integer(value.cursor,0,value.ids.length - 1)
+    || (value.competency !== undefined && (value.mode !== 'quiz' || typeof value.competency !== 'string' || !competencyMap.has(value.competency)))
     || typeof value.finished !== 'boolean') return false;
   const ids = value.ids;
   return value.answers.every((choice,index) => validChoice(ids[index],choice))
@@ -88,6 +91,21 @@ function validSession(value:unknown) {
 
 export function possibleIdentifiers(text:string) {
   return /(?:https?:\/\/|www\.|[\w.+-]+@[\w.-]+\.[a-z]{2,}|(?:\b\d{1,3}\.){3}\d{1,3}\b|\+\d[\d .()-]{7,}|\b0\d(?:[ .()-]*\d){7,9}\b)/iu.test(text);
+}
+
+export function saveEvidence(state:State, id:string, summary:string, at:number):State {
+  const item = competencyMap.get(id);
+  if (!item || state.checks[id]?.length !== item.steps.length || !str(summary,1000) || possibleIdentifiers(summary) || !stamp(at)) return state;
+  return {...state,evidence:{...state.evidence,[id]:{summary:summary.trim(),at}}};
+}
+
+export function markCheck(state:State, id:string, step:number, active:boolean):State {
+  const procedure = procedureMap.get(id);
+  if (!procedure || !integer(step,0,procedure.steps.length - 1)) return state;
+  const latest = state.checks[id] ?? [];
+  if (latest.includes(step) === active) return state;
+  const steps = active ? [...latest,step] : latest.filter(value => value !== step);
+  return {...state,checks:{...state.checks,[id]:steps}};
 }
 
 export function parseState(json:string):State {
@@ -104,6 +122,10 @@ export function parseState(json:string):State {
     if (!procedure || !array(steps,procedure.steps.length) || !uniqueStrings(steps)
       || !steps.every(step => integer(step,0,procedure.steps.length - 1))) throw new Error('Checklist invalide.');
   }
+  const evidence = value.evidence === undefined ? {} : value.evidence;
+  if (!record(evidence) || !Object.entries(evidence).every(([id,item]) =>
+    competencyMap.has(id) && record(item) && str(item.summary,1000) && !possibleIdentifiers(item.summary) && stamp(item.at)
+  )) throw new Error('Trace d’atelier invalide.');
   for (const [id, card] of Object.entries(value.cards)) {
     if (!questionMap.has(id) || !record(card) || !integer(card.streak,0,intervals.length) || !stamp(card.due)
       || !integer(card.wrong,0,Number.MAX_SAFE_INTEGER - 1) || !stamp(card.lastWrong) || typeof card.correct !== 'boolean') throw new Error('Carte de révision invalide.');
@@ -115,7 +137,7 @@ export function parseState(json:string):State {
   if (!value.exams.every(item => record(item) && str(item.id,80) && stamp(item.at) && integer(item.count,1,questions.length)
     && integer(item.correct,0,item.count) && (item.title === undefined || str(item.title,150)))) throw new Error('Résultat d’examen invalide.');
   const { completed, lastLesson, checks, cards, attempts, notes, session, exams, theme } = value;
-  return {version:1, completed, lastLesson, checks, cards, attempts, notes, session, exams, theme} as State;
+  return {version:1, completed, lastLesson, checks, evidence, cards, attempts, notes, session, exams, theme} as State;
 }
 
 type StorageLike = Pick<Storage,'getItem'|'setItem'>;

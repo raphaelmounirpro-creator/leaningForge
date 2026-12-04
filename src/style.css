@@ -113,6 +113,21 @@ progress::-moz-progress-bar{background:#a4bc3e}
 .lesson-row{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);padding:10px 4px}
 .lesson-row span{flex:1}
 .lesson-row svg,.muted{color:var(--muted)}
+.skill-overview{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px 20px}
+.skill-overview p{max-width:65ch}
+.skill-overview progress{width:100%;height:8px}
+.competency-list{list-style:none;margin:16px 0 0}
+.competency-list li:first-child .lesson-row{border-top:0}
+.skill-row{min-height:54px}
+.skill-row .skill-number{flex:0 0 2rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.skill-row svg{flex-shrink:0}
+.skill-detail{display:grid;gap:16px;min-width:0}
+.skill-detail h3{margin:16px 0 4px;font-size:1rem}
+.workshop-debrief{margin:12px 0;padding:8px 0;border-block:1px solid var(--line)}
+.workshop-debrief summary{cursor:pointer;font-weight:600}
+.workshop-debrief p{margin:6px 0 0}
+.evidence-form{border-top:1px solid var(--line);padding-top:12px}
+.evidence-form small{color:var(--muted)}
 .back-link{display:inline-block;color:var(--muted);font-size:.88rem;text-decoration:underline;text-underline-offset:3px;margin-bottom:12px}
 .reading>section+section{margin-top:23px}
 .reading section p{margin:7px 0}

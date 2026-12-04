@@ -70,7 +70,7 @@ export function Preferences({state,update}:{state:State;update:Update}) {
   const [reading,setReading] = useState(false);
   return <><Header eyebrow="DONNÉES PERSONNELLES" title="Sauvegarde et préférences" description="Tes données sont enregistrées dans ce navigateur. Un export permet de les transférer vers un autre appareil."/>
     <section className="panel content-panel"><div className="icon-tile accent"><Icon name="archive"/></div><h2>Sauvegarde JSON</h2>
-      <p>Le fichier contient tes leçons terminées, checklists, sessions, révisions et notes. Il est lisible en clair et doit être conservé dans un endroit privé.</p>
+      <p>Le fichier contient tes leçons terminées, checklists, traces d’atelier, sessions, révisions et notes. Il est lisible en clair et doit être conservé dans un endroit privé.</p>
       <div className="actions"><button className="button primary" onClick={() => {download(state);setMessage('Export lancé.');}}>Exporter ma sauvegarde</button>
         <label className="file-control">Choisir un fichier JSON
           <input type="file" accept=".json,application/json" disabled={reading} onChange={async event => {

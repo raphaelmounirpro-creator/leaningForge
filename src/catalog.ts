@@ -1,3 +1,5 @@
+import { professionalLessons } from './professional.ts';
+
 export const sources = {
   ajax: ['Ajax Systems · Assistance officielle', 'https://support.ajax.systems/fr/'],
   hub: ['Ajax Systems · Hub 2 Jeweller', 'https://ajax.systems/fr/products/hub-2/'],
@@ -14,17 +16,27 @@ export const sources = {
   arrete: ['SPF Intérieur · Arrêté royal du 25 avril 2007', 'https://www.besafe.be/sites/default/files/2022-09/KB_25042007_alarmen.pdf'],
   rgie: ['SPF Emploi · Installations électriques et RGIE', 'https://emploi.belgique.be/fr/themes/bien-etre-au-travail/lieux-de-travail/installations-electriques-et-rgie'],
   job: ['SecurEasy · Offre technicien à Gembloux', 'https://www.secureasy.be/page/jobs-rejoindre-entreprise-systeme-securite-alarme-gembloux-namur.html'],
+  sfmq: ['SFMQ · Technicien en installations de sécurité', 'https://sfmq.cfwb.be/fileadmin/sites/sfmq/uploads/Fichiers/Profils/Installation_electrique/INSTA_ELEC-tech_secu-V01-2022.pdf'],
+  besafe: ['SPF Intérieur · Installateur d’alarme et de caméra', 'https://www.besafe.be/fr/installateur-dalarme-et-de-camera'],
+  ifapme: ['IFAPME · Formation installation et entretien d’alarmes', 'https://www.ifapme.be/formations/continue/charleroi/systeme-dalarme-module-installation'],
+  cameraLaw: ['SPF Intérieur · Caméras fixes, déclaration, registre et pictogramme', 'https://www.besafe.be/fr/loi-camera/cameras-de-surveillance-fixes-et-fixes-temporaires'],
+  bosch: ['Bosch · Exemple de guide de mise en service d’une centrale incendie', 'https://media.boschsecurity.com/fs/media/pb/media/extranet/fire_alarm_system/documentation/FPA-5000_FPA-1200_Commissioning_and_Maintenance_Guide_1.0_en.pdf'],
+  access: ['2N · Profils horaires du contrôle d’accès', 'https://wiki.2n.com/acc/2.7/en/4-sprava-systemu/4-6-casove-profily'],
+  axis: ['Axis · Qualité d’image en vidéosurveillance', 'https://help.axis.com/fr-fr/troubleshooting-image-quality'],
 } as const;
 
 export type Source = keyof typeof sources;
-export type Domain = 'ajax' | 'heritage' | 'network' | 'electronics' | 'fire' | 'law';
+export type Domain = 'ajax' | 'heritage' | 'network' | 'electronics' | 'fire' | 'law' | 'access' | 'video' | 'field';
 export const tracks: Record<Domain, {name:string; short:string; icon:string; intro:string}> = {
   ajax: { name:'Ajax Academy', short:'Ajax', icon:'shield', intro:'Centrales, détecteurs, radio et recette sur banc.' },
   heritage: { name:'Paradox & Daitem', short:'Maintenance', icon:'layers', intro:'Identifier et documenter le parc existant.' },
   network: { name:'Réseaux IP & PoE', short:'Réseaux', icon:'network', intro:'Relier alimentation, lien Ethernet et adressage.' },
   electronics: { name:'Électronique', short:'Électronique', icon:'bolt', intro:'Comprendre les mesures sur un banc isolé.' },
   fire: { name:'Détection incendie', short:'Incendie', icon:'flame', intro:'Distinguer les technologies et leur contexte.' },
+  access: { name:'Contrôle d’accès', short:'Contrôle d’accès', icon:'shield', intro:'Vérifier une porte et les droits des utilisateurs.' },
+  video: { name:'Vidéosurveillance', short:'Vidéo', icon:'layers', intro:'Contrôler le cadrage, l’enregistrement et la restitution.' },
   law: { name:'Réglementation belge', short:'Réglementation', icon:'scale', intro:'Chercher la règle qui s’applique au site.' },
+  field: { name:'Intervention et relation client', short:'Terrain', icon:'note', intro:'Diagnostiquer, remettre en service et transmettre un rapport exploitable.' },
 };
 
 export type Lesson = {
@@ -67,4 +79,5 @@ export const lessons: Lesson[] = [
   {id:'law-scope',track:'law',title:'Incendie, RGIE et périmètre du site',minutes:13,intro:'Trouver le bon cadre avant de faire une affirmation de conformité.',
     sections:[['Séparer les champs d’application','L’intrusion, les détecteurs incendie du logement et l’installation électrique répondent à des textes différents. Le lieu, l’usage du bâtiment et le type de travaux guident la recherche.'],['Lire une source compétente','Pour le logement wallon, commence avec les publications de la Wallonie. Pour les règles électriques, identifie le livre du RGIE et la situation réelle auprès du service compétent.'],['Tracer une question ouverte','Dans ton rapport, indique le point à confirmer, la source consultée et l’interlocuteur. Les exigences contractuelles ou de certification se vérifient dans le dossier du site.']],
     practice:'Compare un logement wallon et un atelier professionnel. Écris deux questions de contexte qui modifient la recherche dans chaque cas.',refs:['wallonie','rgie','arrete']},
+  ...professionalLessons,
 ];

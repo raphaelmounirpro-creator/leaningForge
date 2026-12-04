@@ -1,6 +1,7 @@
 import { StrictMode, useEffect, useRef, useState, type FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import { lessons } from './catalog.ts';
+import { CompetenciesView } from './competency-view.tsx';
 import { Dashboard } from './dashboard.tsx';
 import { EquipmentView, LessonView, Path, ProceduresView, SearchView, type Start } from './library.tsx';
 import { Notes, Preferences } from './personal.tsx';
@@ -11,7 +12,7 @@ import { Empty, Header, Icon } from './ui.tsx';
 import './style.css';
 
 const nav = [
-  {group:'Formation',items:[['accueil','home','Tableau de bord'],['parcours','book','Parcours de formation'],['materiel','box','Fiches matériel'],['procedures','list','Procédures']]},
+  {group:'Formation',items:[['accueil','home','Tableau de bord'],['parcours','book','Parcours de formation'],['competences','target','Compétences métier'],['materiel','box','Fiches matériel'],['procedures','list','Procédures']]},
   {group:'Entraînement',items:[['quiz','quiz','Quiz'],['revisions','repeat','Révisions & erreurs'],['examens','exam','Examens blancs'],['simulateur','lab','Simulateur de pannes']]},
   {group:'Mon espace',items:[['journal','note','Journal terrain'],['recherche','search','Bibliothèque'],['sauvegarde','settings','Sauvegarde']]},
 ];
@@ -82,20 +83,22 @@ function App() {
     location.hash = 'session';
   }
 
-  const start:Start = (mode,title,ids) => {
+  const start:Start = (mode,title,ids,competency) => {
     if (!ids.length) return;
-    const session = sessionFor(mode,title,ids,crypto.randomUUID());
+    const session = {...sessionFor(mode,title,ids,crypto.randomUUID()),competency};
     if (state.session && !state.session.finished) setPending(session);
     else void launch(session);
   };
 
   const lesson = page === 'cours' ? lessons.find(item => item.id === detail) : undefined;
-  const active = page === 'cours' ? 'parcours' : page === 'session' ? (state.session?.mode === 'exam' ? 'examens' : state.session?.mode === 'quiz' ? 'quiz' : 'revisions') : page;
+  const sessionPage = state.session?.competency ? 'competences' : state.session?.mode === 'exam' ? 'examens' : state.session?.mode === 'quiz' ? 'quiz' : 'revisions';
+  const active = page === 'cours' ? 'parcours' : page === 'session' ? sessionPage : page;
   const heading = nav.flatMap(item => item.items).find(item => item[0] === active)?.[2] ?? 'LearningForge';
   let view;
   switch (page) {
     case 'accueil': view = <Dashboard state={state} now={now}/>; break;
     case 'parcours': view = <Path selected={detail} state={state}/>; break;
+    case 'competences': view = <CompetenciesView selected={detail} state={state} update={update} start={start}/>; break;
     case 'cours': view = lesson && <LessonView lesson={lesson} state={state} update={update} start={start}/>; break;
     case 'materiel': view = <EquipmentView selected={detail}/>; break;
     case 'procedures': view = <ProceduresView selected={detail} state={state} update={update}/>; break;

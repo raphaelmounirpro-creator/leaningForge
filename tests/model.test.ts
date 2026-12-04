@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { lessons } from '../src/catalog.ts';
+import { lessons, sources, tracks } from '../src/catalog.ts';
+import { competencies } from '../src/competencies.ts';
 import { cases, equipment, procedures, questions } from '../src/exercises.ts';
-import { answer, backupKey, day, dueIds, getScore, initialState, key, loadState, next, parseState, possibleIdentifiers, saveState, sessionFor } from '../src/model.ts';
+import { answer, backupKey, day, dueIds, getScore, initialState, key, loadState, markCheck, next, parseState, possibleIdentifiers, saveEvidence, saveState, sessionFor } from '../src/model.ts';
 
 const question = questions[0];
 const wrong = (question.answer + 1) % question.choices.length;
@@ -10,15 +11,43 @@ const now = 1234567;
 const fresh = () => ({...initialState(), session:sessionFor('quiz','Quiz',[question.id],'s1')});
 
 test('Chaque leçon a trois questions avec des réponses et références valides', () => {
-  assert.equal(questions.length,36);
+  assert.equal(questions.length,lessons.length * 3);
   assert.equal(new Set(questions.map(item => item.id)).size,questions.length);
   for (const lesson of lessons) {
     assert.equal(questions.filter(item => item.lesson === lesson.id).length,3);
     assert.ok(lesson.refs.length);
+    assert.ok(lesson.refs.every(id => id in sources));
   }
   for (const item of questions) assert.ok(item.choices[item.answer] && item.why);
   for (const item of cases) assert.ok(item.options[item.answer] && item.why);
   for (const item of [...equipment,...procedures]) assert.ok(item.refs.length);
+});
+
+test('Le parcours métier recense toutes les leçons, sources et domaines avec une grille exploitable', () => {
+  const lessonIds = new Set(lessons.map(item => item.id));
+  assert.equal(lessonIds.size,lessons.length);
+  assert.deepEqual(new Set(competencies.flatMap(item => item.lessonIds)),lessonIds);
+  assert.deepEqual(new Set(lessons.flatMap(item => item.refs)),new Set(Object.keys(sources)));
+  assert.deepEqual(new Set(cases.map(item => item.track)),new Set(Object.keys(tracks)));
+  assert.equal(new Set(procedures.map(item => item.id)).size,procedures.length);
+  assert.ok(competencies.every(item => item.steps.length && item.deliverable && item.scenario));
+});
+
+test('La trace d’atelier exige les critères et reste compatible avec une sauvegarde antérieure', () => {
+  const legacy:Partial<ReturnType<typeof initialState>> = {...initialState(),completed:['ajax-hub']};
+  delete legacy.evidence;
+  const old = parseState(JSON.stringify(legacy));
+  assert.deepEqual(old.completed,['ajax-hub']);
+  assert.deepEqual(old.evidence,{});
+  const {id,steps} = competencies[0];
+  assert.equal(saveEvidence(old,id,'Une trace',now),old);
+  const checked = steps.reduce((state,_,index) => markCheck(state,id,index,true),old);
+  assert.equal(markCheck(checked,id,0,true),checked);
+  assert.equal(markCheck(checked,id,steps.length,true),checked);
+  assert.equal(saveEvidence(checked,id,'test@example.be',now),checked);
+  const saved = saveEvidence(checked,id,'Résultat observé sur le banc.',now);
+  assert.deepEqual(parseState(JSON.stringify(saved)),saved);
+  assert.throws(() => parseState(JSON.stringify({...saved,evidence:{inconnue:{summary:'Trace',at:now}}})),/atelier/);
 });
 
 test('Réponse incorrecte, réentraînement immédiat et échéance à 10 minutes', () => {

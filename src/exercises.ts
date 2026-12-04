@@ -1,4 +1,6 @@
 import type { Domain, Source } from './catalog.ts';
+import { professionalLessons } from './professional.ts';
+import { competencies, competencySources } from './competencies.ts';
 
 export type Question = {id:string; lesson:string; text:string; choices:string[]; answer:number; why:string};
 const make = (lesson:string, rows:[string,string[],number,string][]):Question[] =>
@@ -65,6 +67,7 @@ export const questions = [
     ['Quel référentiel vise les installations électriques belges ?', ['Le RFC 2131','Le RGIE','La documentation Jeweller'],1,'Le RGIE encadre les prescriptions électriques. Vérifie le livre et les dispositions applicables.'],
     ['Une exigence de certification paraît incertaine. Comment la consigner ?', ['Comme conforme par défaut','En supprimant le point du rapport','Comme point à confirmer avec la source et l’interlocuteur'],2,'Une question tracée reste vérifiable et attribuable au bon interlocuteur.'],
   ]),
+  ...professionalLessons.flatMap(lesson => make(lesson.id,lesson.quiz)),
 ];
 
 export type Procedure = {id:string; title:string; track:Domain; intro:string; steps:string[]; refs:Source[]};
@@ -75,6 +78,9 @@ export const procedures:Procedure[] = [
   {id:'network',title:'Diagnostic IP et PoE sur maquette',track:'network',intro:'Séparer l’alimentation, le lien et le service.',steps:['Relever la compatibilité et le budget par port et total.','Observer le lien Ethernet et noter l’état.','Comparer les paramètres IP au plan du banc.','Vérifier le service attendu et consigner le premier point en échec.'],refs:['cisco','dhcp']},
   {id:'meter',title:'Préparer une mesure sur banc isolé',track:'electronics',intro:'Vérifier le montage de formation et le mode de mesure.',steps:['Identifier la grandeur et calculer la valeur attendue.','Vérifier les bornes, le mode et les limites du multimètre.','Pour la continuité, confirmer l’état hors tension selon la notice.','Noter l’unité, le point de mesure et la valeur observée.'],refs:['rgie']},
   {id:'fire-law',title:'Préparer la vérification d’un dossier incendie',track:'fire',intro:'Clarifier les références et le contexte avant tout essai.',steps:['Identifier le bâtiment, la région et l’usage.','Relever la variante du détecteur et vérifier ses fonctions documentées.','Retrouver la source officielle et identifier le responsable de l’essai.','Consigner les exigences à confirmer et les preuves attendues.'],refs:['fire','wallonie']},
+  ...competencies.map(item => ({
+    id:item.id,title:item.title,track:item.track,intro:item.scenario,steps:item.steps,refs:competencySources(item),
+  })),
 ];
 
 export type Case = {title:string; track:Domain; context:string; options:string[]; answer:number; why:string};
@@ -85,6 +91,9 @@ export const cases:Case[] = [
   {title:'Une continuité à mesurer',track:'electronics',context:'Le montage de formation est encore alimenté et le multimètre vient d’être réglé sur continuité.',options:['Mettre hors tension et vérifier les consignes du multimètre','Augmenter la tension','Mesurer immédiatement sur le montage'],answer:0,why:'La continuité se mesure hors tension. Une mesure fiable commence par vérifier le mode de mesure et son périmètre.'},
   {title:'Un détecteur à identifier',track:'fire',context:'Le dossier dit « FireProtect 2 ». On te demande si cet exemplaire détecte le monoxyde.',options:['Le déduire du nom de famille','Relever la variante et vérifier la fiche constructeur','Le déduire de la présence d’un bouton'],answer:1,why:'La famille comporte plusieurs combinaisons de capteurs. Vérifie la référence exacte.'},
   {title:'Qui déclare cette alarme ?',track:'law',context:'Un dossier fictif mentionne une alarme raccordée à une centrale et un doute sur la déclaration.',options:['Traiter le raccordement comme sans effet','Faire un essai en appelant les urgences','Vérifier la prise en charge avec la centrale et la source fédérale'],answer:2,why:'Le raccordement à une centrale d’alarme est pertinent pour la démarche. La source publique et le dossier guident la vérification.'},
+  {title:'Accès accordé, porte immobile',track:'access',context:'Sur la maquette, le badge de test figure comme accepté. La porte ne change pas d’état.',options:['Comparer la commande et la réaction observée sur la maquette','Autoriser tous les visiteurs','Modifier les horaires pour tous'],answer:0,why:'L’autorisation est déjà visible. L’étape pertinente relie la commande à la réaction matérielle.'},
+  {title:'La séquence de test est introuvable',track:'video',context:'L’image en direct est visible. Le compte de consultation ne retrouve pas la séquence de démonstration de 14 h 05.',options:['Valider la recette en regardant le direct','Comparer la plage enregistrée, l’horodatage et les droits prévus','Changer les badges de la porte'],answer:1,why:'La présence d’un flux en direct ne prouve ni l’enregistrement ni l’accès à sa lecture.'},
+  {title:'Compte rendu après correction',track:'field',context:'Sur le banc, la correction est terminée. Une vérification secondaire attend toujours une confirmation.',options:['Effacer la réserve','Déclarer toutes les fonctions conformes','Rejouer les essais concernés et attribuer le suivi de la réserve'],answer:2,why:'Un dossier exploitable associe preuves observées, état final et responsable du point ouvert.'},
 ];
 
 export type Equipment = {name:string; type:string; track:Domain; shape:string; intro:string; facts:[string,string][]; refs:Source[]};
@@ -96,4 +105,7 @@ export const equipment:Equipment[] = [
   {name:'e-Sens SH385AX',type:'Daitem · Parc existant',track:'heritage',shape:'siren',intro:'Centrale-sirène-vocale autonome de la gamme e-Sens.',facts:[['Sur le banc','Identifier chaque composant avant de conclure à une compatibilité.'],['À confirmer','Notices des références concernées et conditions du fabricant.']],refs:['daitem','notices']},
   {name:'Catalyst 1200 PoE',type:'Cisco · Commutateur',track:'network',shape:'switch',intro:'Exemple de famille de commutateurs comprenant des variantes PoE.',facts:[['Sur le banc','Comparer la demande globale aux limites par port et au budget.'],['À confirmer','Référence exacte et budget annoncé dans la fiche.']],refs:['cisco']},
   {name:'FireProtect 2',type:'Ajax · Incendie',track:'fire',shape:'fire',intro:'Famille de détecteurs avec différentes combinaisons de fumée, chaleur et CO.',facts:[['Sur le banc','Lire les fonctions de la variante exacte.'],['À confirmer','Adéquation avec le bâtiment et le cadre applicable.']],refs:['fire','wallonie']},
+  {name:'FPA-5000 / FPA-1200',type:'Bosch · Centrale incendie',track:'fire',shape:'hub',intro:'Exemple de centrales avec un guide dédié à la mise en service et à la maintenance.',facts:[['Sur le banc','Comparer point signalé et sortie attendue.'],['À confirmer','Référence, révision, matrice et consignes applicables.']],refs:['bosch']},
+  {name:'Lecteur et contrôleur de porte',type:'Contrôle d’accès · Chaîne de test',track:'access',shape:'door',intro:'Ensemble de démonstration pour comparer une décision d’accès avec la réaction de la porte.',facts:[['Sur le banc','Tester un badge fictif autorisé et un badge refusé.'],['À confirmer','Droits, horaires, état de porte et dossier d’évacuation.']],refs:['access','sfmq']},
+  {name:'Caméra IP et enregistreur',type:'Vidéo · Chaîne de test',track:'video',shape:'motion',intro:'Chaîne de démonstration pour suivre l’image du direct jusqu’à la lecture.',facts:[['Sur le banc','Filmer une mire puis retrouver la séquence datée.'],['À confirmer','Cadrage, budget PoE, capacité utile et droits de consultation.']],refs:['axis','cisco','cameraLaw']},
 ];
