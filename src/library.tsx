@@ -4,6 +4,9 @@ import { markCheck, type State } from './model.ts';
 import { competencies, competencyMap } from './competencies.ts';
 import { Art, Empty, Header, Icon, RefLinks } from './ui.tsx';
 import { SignalLab } from './signal-lab.tsx';
+import { CoverageLab, PlanLab } from './plan-lab.tsx';
+import { DiagramLab } from './diagram-lab.tsx';
+import { diagramLessons } from './diagram-lessons.ts';
 
 export type Update = (update:(state:State)=>State)=>Promise<void>;
 export type Start = (mode:'quiz'|'review'|'errors'|'exam', title:string, ids:string[], competency?:string)=>void;
@@ -37,13 +40,18 @@ export function LessonView({lesson,state,update,start}:{lesson:Lesson;state:Stat
   const done = state.completed.includes(lesson.id);
   const next = lessons[lessons.indexOf(lesson) + 1];
   const lessonQuestions = questions.filter(question => question.lesson === lesson.id).map(question => question.id);
+  const diagram = diagramLessons[lesson.id];
+  let practice = <section className="practice"><div className="icon-tile accent"><Icon name="lab"/></div><div><h2>À pratiquer</h2><p>{lesson.practice}</p></div></section>;
+  if (lesson.id === 'ajax-hub') practice = <SignalLab instruction={lesson.practice}/>;
+  if (lesson.id === 'site-plans') practice = <PlanLab instruction={lesson.practice}/>;
+  if (lesson.id === 'intrusion-install') practice = <CoverageLab instruction={lesson.practice}/>;
+  if (diagram) practice = <DiagramLab key={lesson.id} diagram={diagram} instruction={lesson.practice}/>;
   return <><a className="back-link" href={`#parcours/${lesson.track}`}>← {tracks[lesson.track].name}</a>
     <Header eyebrow={`LEÇON · ${lesson.minutes} MIN`} title={lesson.title} description={lesson.intro}/>
     <div className="reading-grid">
       <article className="panel content-panel reading">
         {lesson.sections.map(([title,text]) => <section key={title}><h2>{title}</h2><p>{text}</p></section>)}
-        {lesson.id === 'ajax-hub' ? <SignalLab instruction={lesson.practice}/>
-          : <section className="practice"><div className="icon-tile accent"><Icon name="lab"/></div><div><h2>À pratiquer</h2><p>{lesson.practice}</p></div></section>}
+        {practice}
         <div className="actions">
           <button className="button primary" disabled={done} onClick={() => void update(current => current.completed.includes(lesson.id) ? current : {...current,completed:[...current.completed,lesson.id]})}><Icon name="check" size={18}/>{done ? 'Leçon terminée' : 'Marquer comme terminée'}</button>
           <button className="button" onClick={() => start('quiz',lesson.title,lessonQuestions)}>Quiz de la leçon</button>

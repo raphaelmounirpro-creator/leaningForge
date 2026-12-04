@@ -6,6 +6,7 @@ import { createRequire } from 'node:module';
 import { chromium } from 'playwright-core';
 import { lessons } from '../src/catalog.ts';
 import { questions } from '../src/exercises.ts';
+import { diagramLessons } from '../src/diagram-lessons.ts';
 
 const require = createRequire(import.meta.url);
 const child = spawn(process.execPath,['serve.mjs'],{env:{...process.env,LEARNINGFORGE_PORT:'0'},stdio:['ignore','pipe','inherit'],windowsHide:true});
@@ -256,8 +257,65 @@ try {
   await navigate('accueil');
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),true);
   await screenshot('learningforge-mobile');
+
+  await page.setViewportSize({width:1440,height:950});
+  await navigate('cours/site-plans');
+  const planLab = page.getByRole('region',{name:'Labo 2D · Du plan au schéma'});
+  const planDoc = planLab.getByRole('group',{name:'Plan d’implantation'});
+  const wiringDoc = planLab.getByRole('list',{name:'Schéma de liaison'});
+  const draftRequest = planLab.getByRole('textbox',{name:'Demande de confirmation avant réception'});
+  await planDoc.getByText('D2',{exact:true}).waitFor();
+  await planLab.getByRole('button',{name:'Schéma de liaison'}).click();
+  await wiringDoc.getByText('C1',{exact:true}).waitFor();
+  assert.equal(await wiringDoc.getByText('D2',{exact:true}).count(),0);
+  for (const [label,value] of [['D1 sur le plan','yes'],['D1 sur le schéma','yes'],['D2 sur le plan','yes'],['D2 sur le schéma','yes']]) {
+    await planLab.getByLabel(label,{exact:true}).selectOption(value);
+  }
+  await button('Vérifier le tableau').click();
+  assert.match(await planLab.getByRole('status').textContent(),/ne correspondent pas/);
+  assert.equal(await draftRequest.count(),0);
+  await planLab.getByLabel('D2 sur le schéma').selectOption('no');
+  await button('Vérifier le tableau').click();
+  await draftRequest.fill('Pouvez-vous confirmer comment D2 se rattache à C1 et corriger le dossier avant réception ?');
+  await button('Comparer avec un exemple').click();
+  await planLab.getByText('Exemple de demande',{exact:true}).waitFor();
+  await audit('Comparaison plan et schéma, thème clair');
+  await screenshot('learningforge-plan-desktop');
+  await page.setViewportSize({width:320,height:800});
+  await planLab.getByRole('button',{name:'Plan d’implantation'}).click();
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),true);
+  await audit('Plan d’implantation sur mobile');
+  await screenshot('learningforge-plan-mobile');
+  await navigate('cours/intrusion-install');
+  const coverage = page.getByRole('region',{name:'Labo 2D · Plan de couverture'});
+  const functions = coverage.getByRole('combobox');
+  for (const [index,value] of ['ouverture','mouvement','signalisation'].entries()) {
+    await functions.nth(index).selectOption(value);
+  }
+  await button('Vérifier le plan').click();
+  await coverage.getByText(/Les trois fonctions correspondent/).waitFor();
+  await audit('Plan de couverture sur mobile');
+
+  for (const [id,diagram] of Object.entries(diagramLessons)) {
+    await navigate(`cours/${id}`);
+    const topology = page.getByRole('region',{name:`Labo 2D · ${diagram.title}`});
+    const nodes = topology.getByRole('list',{name:'Schéma fonctionnel de la maquette'}).getByRole('button');
+    for (const [index,item] of diagram.scenarios.entries()) {
+      if (diagram.scenarios.length > 1) await topology.getByRole('combobox',{name:'Scénario'}).selectOption(String(index));
+      const question = topology.getByRole('group',{name:item.question,exact:true});
+      assert.equal(await question.count(),0);
+      await nodes.nth(item.point).click();
+      await question.getByRole('button',{name:item.options[item.answer],exact:true}).click();
+      await question.getByText(item.correction,{exact:true}).waitFor();
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),true,id);
+    }
+    if (id === 'poe') {
+      await audit('Topologie PoE sur mobile');
+      await screenshot('learningforge-poe-mobile');
+    }
+  }
   assert.deepEqual(clientErrors,[]);
-  console.log('Edge : leçons, reprise de quiz, réentraînement, checklists multi-onglet, journal, recherche, simulateur, examen, import/export, thèmes et mobile. Contrôles axe sans violation sur les vues auditées.');
+  console.log('Edge : leçons et labos 2D, reprise de quiz, réentraînement, checklists multi-onglet, journal, recherche, simulateur, examen, import/export, thèmes et mobile. Contrôles axe sans violation sur les vues auditées.');
 } finally {
   await browser?.close();
   child.kill();

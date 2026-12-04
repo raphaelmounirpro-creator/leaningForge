@@ -12,7 +12,7 @@ export const professionalLessons: ProfessionalLesson[] = [
       ['Préparer le repérage','Associe chaque équipement à un identifiant, une liaison, une alimentation et une fonction. Un tableau de correspondance permet de vérifier les observations des deux côtés et de mettre à jour le dossier après chantier.'],
       ['Préparer l’intervention','Identifie le responsable, le périmètre, le matériel et les risques. Les exercices se font sur maquette en très basse tension. Une anomalie touchant le secteur ou un circuit dont l’état est incertain est transmise à la personne habilitée.'],
     ],
-    practice:'Sur un schéma fictif avec une centrale C1 et deux détecteurs D1 et D2, D2 apparaît au plan mais manque au schéma. Dresse le tableau des deux détecteurs et rédige une demande de confirmation avant réception.',
+    practice:'Compare le plan et le schéma de la maquette C1. Dresse le tableau de présence des détecteurs D1 et D2, puis rédige une demande de confirmation avant réception.',
     refs:['sfmq','rgie'],
     quiz:[
       ['Où lire le résultat contractuel attendu ?', ['Dans le cahier des charges','Sur l’emballage','Dans la liste des outils'],0,'Le cahier des charges définit le résultat à vérifier.'],
