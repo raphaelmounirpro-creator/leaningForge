@@ -3,6 +3,7 @@ import { equipment, procedures, questions } from './exercises.ts';
 import { markCheck, type State } from './model.ts';
 import { competencies, competencyMap } from './competencies.ts';
 import { Art, Empty, Header, Icon, RefLinks } from './ui.tsx';
+import { SignalLab } from './signal-lab.tsx';
 
 export type Update = (update:(state:State)=>State)=>Promise<void>;
 export type Start = (mode:'quiz'|'review'|'errors'|'exam', title:string, ids:string[], competency?:string)=>void;
@@ -41,7 +42,8 @@ export function LessonView({lesson,state,update,start}:{lesson:Lesson;state:Stat
     <div className="reading-grid">
       <article className="panel content-panel reading">
         {lesson.sections.map(([title,text]) => <section key={title}><h2>{title}</h2><p>{text}</p></section>)}
-        <section className="practice"><div className="icon-tile accent"><Icon name="lab"/></div><div><h2>À pratiquer</h2><p>{lesson.practice}</p></div></section>
+        {lesson.id === 'ajax-hub' ? <SignalLab instruction={lesson.practice}/>
+          : <section className="practice"><div className="icon-tile accent"><Icon name="lab"/></div><div><h2>À pratiquer</h2><p>{lesson.practice}</p></div></section>}
         <div className="actions">
           <button className="button primary" disabled={done} onClick={() => void update(current => current.completed.includes(lesson.id) ? current : {...current,completed:[...current.completed,lesson.id]})}><Icon name="check" size={18}/>{done ? 'Leçon terminée' : 'Marquer comme terminée'}</button>
           <button className="button" onClick={() => start('quiz',lesson.title,lessonQuestions)}>Quiz de la leçon</button>

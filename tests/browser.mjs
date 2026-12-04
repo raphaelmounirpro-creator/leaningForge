@@ -55,6 +55,36 @@ try {
   await audit('Tableau de bord sombre');
   await page.getByRole('link',{name:'Commencer le parcours'}).click();
   await heading('Comprendre la centrale Ajax').waitFor();
+  const lab = page.getByRole('region',{name:'Labo 2D · Trajet d’un événement'});
+  const scenario = lab.getByRole('combobox',{name:'Scénario'});
+  const hypothesis = lab.getByRole('group',{name:'Quelle hypothèse ou vérification proposer ?'});
+  const stage = name => lab.getByRole('button',{name:new RegExp('^' + name)});
+  assert.equal(await hypothesis.count(),0);
+  await stage('Détecteur').click();
+  assert.match(await lab.getByRole('status').textContent(),/Relis l’observation/);
+  assert.equal(await hypothesis.count(),0);
+  await lab.locator('[draggable=true]').dragTo(stage('Centrale'));
+  await hypothesis.waitFor();
+  await hypothesis.getByRole('button').nth(1).click();
+  assert.match(await hypothesis.getByRole('status').textContent(),/Essaie l’autre proposition/);
+  await hypothesis.getByRole('button').first().click();
+  assert.match(await hypothesis.getByRole('status').textContent(),/réception par la centrale/);
+  await audit('Labo 2D après placement');
+  await screenshot('learningforge-lab-desktop');
+  await page.setViewportSize({width:390,height:844});
+  await scenario.selectOption('1');
+  assert.equal(await hypothesis.count(),0);
+  await stage('Détecteur').focus();
+  await page.keyboard.press('Enter');
+  await hypothesis.waitFor();
+  await screenshot('learningforge-lab-mobile');
+  for (const [index,destination] of [['2','Liaison extérieure'],['3','Destinataire']]) {
+    await scenario.selectOption(index);
+    assert.equal(await hypothesis.count(),0);
+    await stage(destination).click();
+    await hypothesis.waitFor();
+  }
+  await page.setViewportSize({width:1440,height:950});
   await button('Marquer comme terminée').click();
   await button('Leçon terminée').waitFor();
   await page.reload();

@@ -28,6 +28,7 @@ const icons:Record<string,string> = {
   check:'m4 12 5 5L20 6',
   external:'M13 4h7v7m0-7L10 14m9-1v7H4V5h7',
   archive:'M3 6h18v4H3z M5 10v10h14V10m-9 4h4',
+  phone:'M8 3h8a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm3 14h2',
   menu:'M4 6h16M4 12h16M4 18h16',
   close:'m5 5 14 14m0-14L5 19',
   alert:'M12 3 2 21h20L12 3Zm0 6v5m0 3v.1',
